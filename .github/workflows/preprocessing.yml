@@ -1,0 +1,45 @@
+name: Preprocessing Otomatis
+
+on:
+  push:
+    paths:
+      - "heart_disease_raw/**"
+      - "preprocessing/automate_Arsyrizkia.py"
+      - ".github/workflows/preprocessing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preprocess:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pandas scikit-learn
+
+      - name: Run automated preprocessing
+        working-directory: preprocessing
+        run: python automate_Arsyrizkia.py --input ../heart_disease_raw/heart.csv --output heart_disease_preprocessing/heart_preprocessed.csv
+
+      - name: Upload preprocessed dataset as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart_disease_preprocessing
+          path: preprocessing/heart_disease_preprocessing/heart_preprocessed.csv
+
+      - name: Commit updated preprocessed dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add preprocessing/heart_disease_preprocessing/heart_preprocessed.csv
+          git diff --cached --quiet || git commit -m "chore: update preprocessed dataset [skip ci]"
+          git push
